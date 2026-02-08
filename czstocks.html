@@ -1,92 +1,69 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<title>Czech Stocks (No API)</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<style>
-body {
-    font-family: Arial, sans-serif;
-    background: #f4f6f8;
-    padding: 30px;
-}
-.container {
-    max-width: 700px;
-    margin: auto;
-    background: white;
-    padding: 25px;
-    border-radius: 10px;
-}
-select, button {
-    padding: 10px;
-    font-size: 16px;
-}
-pre {
-    background: #eee;
-    padding: 15px;
-    border-radius: 5px;
-    overflow-x: auto;
-}
-</style>
+  <meta charset="UTF-8" />
+  <title>CEZ Stock Price (No API Key)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f9f9f9;
+    }
+    .box {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      max-width: 500px;
+      margin: auto;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    h1 { text-align: center; }
+    pre {
+      background: #eee;
+      padding: 15px;
+      border-radius: 5px;
+      overflow-x: auto;
+    }
+  </style>
 </head>
-
 <body>
-<div class="container">
-    <h1>📈 Czech Stock Prices</h1>
 
-    <select id="companySelect">
-        <option value="CEZ.PR">ČEZ</option>
-        <option value="KOMB.PR">Komerční banka</option>
-        <option value="MONET.PR">Moneta Money Bank</option>
-        <option value="TABAK.PR">Philip Morris ČR</option>
-        <option value="KOFOL.PR">Kofola</option>
-    </select>
+<div class="box">
+  <h1>📊 CEZ (CEZ.PR) Stock Data</h1>
+  <button onclick="fetchCEZ()">Get Latest Price & History</button>
 
-    <button onclick="loadStock()">Load Data</button>
-
-    <h3>Company Owner</h3>
-    <p id="owner"></p>
-
-    <h3>Stock Data</h3>
-    <pre id="output">Select a company…</pre>
+  <h3>Price / History</h3>
+  <pre id="data">Click the button above</pre>
 </div>
 
 <script>
-// -------- OWNERSHIP DATA (manual, reliable) ----------
-const owners = {
-    "CEZ.PR": "Czech Republic (Ministry of Finance) ~70%",
-    "KOMB.PR": "Société Générale (~60%)",
-    "MONET.PR": "Public shareholders (no majority owner)",
-    "TABAK.PR": "Philip Morris International",
-    "KOFOL.PR": "Kofola Group (private ownership)"
-};
+async function fetchCEZ() {
+  const proxy = "https://corsproxy.io/?";
+  const url =
+    proxy +
+    "https://query1.finance.yahoo.com/v8/finance/chart/CEZ.PR?range=1mo&interval=1d";
 
-// -------- STOCK FETCH (Yahoo Finance) ----------
-async function loadStock() {
-    const symbol = document.getElementById("companySelect").value;
-    document.getElementById("owner").innerText = owners[symbol];
+  try {
+    const resp = await fetch(url);
+    const json = await resp.json();
+    const chart = json.chart.result[0];
+    const prices = chart.indicators.quote[0].close;
+    const times = chart.timestamp;
 
-    const url = `https://corsproxy.io/?https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?range=1mo&interval=1d`;
-
-    try {
-        const res = await fetch(url);
-        const data = await res.json();
-
-        const prices = data.chart.result[0].indicators.quote[0].close;
-        const dates = data.chart.result[0].timestamp
-            .map(t => new Date(t * 1000).toLocaleDateString());
-
-        let output = "";
-        dates.forEach((d, i) => {
-            output += `${d}: ${prices[i]}\n`;
-        });
-
-        document.getElementById("output").innerText = output;
-    } catch (err) {
-        document.getElementById("output").innerText = "Error loading data";
+    let output = "Date — Price (CZK)\n\n";
+    for (let i = 0; i < times.length; i++) {
+      const date = new Date(times[i] * 1000).toLocaleDateString();
+      const price = prices[i] !== null ? prices[i].toFixed(2) : "N/A";
+      output += `${date} — ${price}\n`;
     }
+
+    document.getElementById("data").textContent = output;
+  } catch (err) {
+    document.getElementById("data").textContent = "⚠️ Error loading data";
+  }
 }
 </script>
+
 </body>
 </html>
