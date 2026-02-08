@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Czech Stocks (No API)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    padding: 30px;
+}
+.container {
+    max-width: 700px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 10px;
+}
+select, button {
+    padding: 10px;
+    font-size: 16px;
+}
+pre {
+    background: #eee;
+    padding: 15px;
+    border-radius: 5px;
+    overflow-x: auto;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+    <h1>📈 Czech Stock Prices</h1>
+
+    <select id="companySelect">
+        <option value="CEZ.PR">ČEZ</option>
+        <option value="KOMB.PR">Komerční banka</option>
+        <option value="MONET.PR">Moneta Money Bank</option>
+        <option value="TABAK.PR">Philip Morris ČR</option>
+        <option value="KOFOL.PR">Kofola</option>
+    </select>
+
+    <button onclick="loadStock()">Load Data</button>
+
+    <h3>Company Owner</h3>
+    <p id="owner"></p>
+
+    <h3>Stock Data</h3>
+    <pre id="output">Select a company…</pre>
+</div>
+
+<script>
+// -------- OWNERSHIP DATA (manual, reliable) ----------
+const owners = {
+    "CEZ.PR": "Czech Republic (Ministry of Finance) ~70%",
+    "KOMB.PR": "Société Générale (~60%)",
+    "MONET.PR": "Public shareholders (no majority owner)",
+    "TABAK.PR": "Philip Morris International",
+    "KOFOL.PR": "Kofola Group (private ownership)"
+};
+
+// -------- STOCK FETCH (Yahoo Finance) ----------
+async function loadStock() {
+    const symbol = document.getElementById("companySelect").value;
+    document.getElementById("owner").innerText = owners[symbol];
+
+    const url = `https://corsproxy.io/?https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?range=1mo&interval=1d`;
+
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+
+        const prices = data.chart.result[0].indicators.quote[0].close;
+        const dates = data.chart.result[0].timestamp
+            .map(t => new Date(t * 1000).toLocaleDateString());
+
+        let output = "";
+        dates.forEach((d, i) => {
+            output += `${d}: ${prices[i]}\n`;
+        });
+
+        document.getElementById("output").innerText = output;
+    } catch (err) {
+        document.getElementById("output").innerText = "Error loading data";
+    }
+}
+</script>
+</body>
+</html>
